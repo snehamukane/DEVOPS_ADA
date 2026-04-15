@@ -1,0 +1,10 @@
+com\project\service\FakeJPlagService.class
+com\project\service\DeltaAnalysisService.class
+com\project\stub\JobStore.class
+com\project\controller\AnalysisController.class
+com\project\config\AsyncConfig.class
+com\project\model\StudentRiskReport.class
+com\project\model\PlagiarismResult.class
+com\project\async\AsyncJobService.class
+com\project\PlagiarismApplication.class
+com\project\model\RiskLevel.class
