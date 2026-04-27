@@ -58,20 +58,20 @@ class AsyncJobServiceTest {
     }
 
     @Test
-    void testReportContainsRiskLevels() throws Exception {
-        String jobId = "test-job-004";
-        jobStore.setStatus(jobId, "PENDING");
-        List<StudentRiskReport> result = asyncJobService.runAnalysis(jobId).get();
-        result.forEach(r -> assertNotNull(r.getRiskLevel()));
-    }
-
-    @Test
     void testMultipleJobsTracked() {
         jobStore.setStatus("job-A", "PENDING");
         jobStore.setStatus("job-B", "COMPLETED");
         assertEquals("PENDING", jobStore.getStatus("job-A"));
         assertEquals("COMPLETED", jobStore.getStatus("job-B"));
         assertEquals(2, jobStore.getAllJobs().size());
+    }
+
+    @Test
+    void testReportContainsRiskLevels() throws Exception {
+        String jobId = "test-job-004";
+        jobStore.setStatus(jobId, "PENDING");
+        List<StudentRiskReport> result = asyncJobService.runAnalysis(jobId).get();
+        result.forEach(r -> assertNotNull(r.getRiskLevel()));
     }
 
     @Test

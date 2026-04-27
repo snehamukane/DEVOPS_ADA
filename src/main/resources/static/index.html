@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plagiarism Analysis — Member 5</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #1a1a24;
+            --border: #2a2a3a;
+            --accent: #00e5ff;
+            --accent2: #ff6b35;
+            --high: #ff4444;
+            --medium: #ffaa00;
+            --low: #00cc88;
+            --text: #e8e8f0;
+            --muted: #6a6a8a;
+            --font-display: 'Syne', sans-serif;
+            --font-mono: 'Space Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-mono);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Grid background */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 24px 60px;
+        }
+
+        /* ── HEADER ── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 28px 0 32px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 36px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            font-family: var(--font-display);
+            font-weight: 800;
+            font-size: 1.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .health-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.75rem;
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .health-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            transition: background 0.3s;
+        }
+
+        .health-dot.online {
+            background: var(--low);
+            box-shadow: 0 0 8px var(--low);
+            animation: pulse 2s infinite;
+        }
+
+        .health-dot.offline {
+            background: var(--high);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .port-tag {
+            font-size: 0.7rem;
+            color: var(--muted);
+            font-family: var(--font-mono);
+        }
+
+        /* ── PORT CONFIG ── */
+        .port-config {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 16px;
+            margin-bottom: 28px;
+            font-size: 0.8rem;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .port-config label {
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .port-config input {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            width: 80px;
+            outline: none;
+        }
+
+        .port-config input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-sm {
+            padding: 5px 14px;
+            font-size: 0.75rem;
+            font-family: var(--font-mono);
+            border-radius: 4px;
+            border: 1px solid var(--accent);
+            background: transparent;
+            color: var(--accent);
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .btn-sm:hover {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        /* ── OUTLIER BANNER ── */
+        .outlier-banner {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 170, 0, 0.08);
+            border: 1px solid rgba(255, 170, 0, 0.3);
+            border-left: 4px solid var(--medium);
+            border-radius: 8px;
+            padding: 14px 20px;
+            margin-bottom: 28px;
+            font-size: 0.85rem;
+            animation: slideIn 0.4s ease;
+        }
+
+        .outlier-banner.show {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .outlier-icon {
+            font-size: 1.2rem;
+        }
+
+        .outlier-label {
+            color: var(--medium);
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        /* ── GRID ── */
+        .top-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 900px) {
+            .top-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        @media (max-width: 1000px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            opacity: 0.5;
+        }
+
+        .card-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .stat-num {
+            font-family: var(--font-display);
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .stat-num.high {
+            color: var(--high);
+        }
+
+        .stat-num.medium {
+            color: var(--medium);
+        }
+
+        .stat-num.low {
+            color: var(--low);
+        }
+
+        .stat-sub {
+            font-size: 0.75rem;
+            color: var(--muted);
+        }
+
+        /* ── RUN BUTTON ── */
+        .run-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            padding: 32px 24px;
+        }
+
+        .btn-run {
+            width: 100%;
+            padding: 14px 24px;
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: var(--accent);
+            color: var(--bg);
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-run:hover:not(:disabled) {
+            box-shadow: 0 0 24px rgba(0, 229, 255, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .btn-run:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-refresh {
+            width: 100%;
+            padding: 10px 24px;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text);
+            transition: all 0.2s;
+        }
+
+        .btn-refresh:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ── JOB STATUS ── */
+        .job-status-box {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 0.75rem;
+            width: 100%;
+            min-height: 48px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .job-status-box .job-id {
+            color: var(--muted);
+            word-break: break-all;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .status-pill.pending {
+            background: rgba(106, 106, 138, 0.2);
+            color: var(--muted);
+            border: 1px solid var(--muted);
+        }
+
+        .status-pill.processing {
+            background: rgba(0, 229, 255, 0.1);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            animation: pulse 1s infinite;
+        }
+
+        .status-pill.completed {
+            background: rgba(0, 204, 136, 0.1);
+            color: var(--low);
+            border: 1px solid var(--low);
+        }
+
+        .status-pill.failed {
+            background: rgba(255, 68, 68, 0.1);
+            color: var(--high);
+            border: 1px solid var(--high);
+        }
+
+        /* ── TABLE ── */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+
+        thead th {
+            text-align: left;
+            padding: 10px 14px;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            border-bottom: 1px solid var(--border);
+            font-weight: 400;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid rgba(42, 42, 58, 0.6);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover {
+            background: var(--surface2);
+        }
+
+        tbody td {
+            padding: 12px 14px;
+            vertical-align: middle;
+        }
+
+        .student-id {
+            font-family: var(--font-mono);
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        .score-bar-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-bar {
+            height: 4px;
+            border-radius: 2px;
+            flex: 1;
+            background: var(--surface2);
+            max-width: 100px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        .risk-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .risk-badge.HIGH {
+            background: rgba(255, 68, 68, 0.12);
+            color: var(--high);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+        }
+
+        .risk-badge.MEDIUM {
+            background: rgba(255, 170, 0, 0.12);
+            color: var(--medium);
+            border: 1px solid rgba(255, 170, 0, 0.3);
+        }
+
+        .risk-badge.LOW {
+            background: rgba(0, 204, 136, 0.12);
+            color: var(--low);
+            border: 1px solid rgba(0, 204, 136, 0.3);
+        }
+
+        .outlier-tag {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            background: rgba(255, 170, 0, 0.1);
+            color: var(--medium);
+            border-radius: 3px;
+            border: 1px solid rgba(255, 170, 0, 0.3);
+            margin-left: 4px;
+        }
+
+        .reasons-cell {
+            color: var(--muted);
+            font-size: 0.75rem;
+            max-width: 260px;
+            line-height: 1.4;
+        }
+
+        /* ── CHART CARD ── */
+        .chart-wrap {
+            position: relative;
+            height: 220px;
+            margin: 16px 0;
+        }
+
+        /* ── JOB HISTORY ── */
+        .job-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .job-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.75rem;
+            gap: 12px;
+        }
+
+        .job-item-id {
+            color: var(--muted);
+            flex: 1;
+            word-break: break-all;
+            font-size: 0.7rem;
+        }
+
+        /* ── EMPTY / LOADING ── */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .empty-state .icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            opacity: 0.4;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(0, 229, 255, 0.2);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── SECTION TITLE ── */
+        .section-title {
+            font-family: var(--font-display);
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--surface);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+
+        <!-- HEADER -->
+        <header>
+            <div class="logo">PLAGIARISM<span>.</span>DETECT</div>
+            <div class="header-right">
+                <div class="health-badge">
+                    <div class="health-dot" id="healthDot"></div>
+                    <span id="healthText">Checking...</span>
+                </div>
+                <span class="port-tag" id="portTag">:8080</span>
+            </div>
+        </header>
+
+        <!-- PORT CONFIG -->
+        <div class="port-config">
+            <label>Backend Port</label>
+            <input type="number" id="portInput" value="8080" min="1000" max="65535" />
+            <button class="btn-sm" onclick="updatePort()">Apply</button>
+            <span style="color:var(--muted);font-size:0.72rem;">Change if Jenkins is on 8080 and app runs on 8081</span>
+        </div>
+
+        <!-- OUTLIER BANNER -->
+        <div class="outlier-banner" id="outlierBanner">
+            <span class="outlier-icon">⚠️</span>
+            <div>
+                <span class="outlier-label">STATISTICAL OUTLIERS DETECTED —</span>
+                <span id="outlierNames"></span>
+            </div>
+        </div>
+
+        <!-- TOP STAT CARDS + RUN -->
+        <div class="top-grid">
+            <div class="card">
+                <div class="card-label">High Risk Students</div>
+                <div class="stat-num high" id="statHigh">—</div>
+                <div class="stat-sub">≥ 80% similarity</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Medium Risk Students</div>
+                <div class="stat-num medium" id="statMedium">—</div>
+                <div class="stat-sub">50% – 79% similarity</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Low Risk Students</div>
+                <div class="stat-num low" id="statLow">—</div>
+                <div class="stat-sub">&lt; 50% similarity</div>
+            </div>
+        </div>
+
+        <!-- MAIN GRID: TABLE + SIDEBAR -->
+        <div class="main-grid">
+
+            <!-- RISK REPORT TABLE -->
+            <div class="card">
+                <div class="section-title">Risk Report</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Score</th>
+                                <th>Risk</th>
+                                <th>Reasons</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportTable">
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state">
+                                        <div class="icon">📊</div>
+                                        Click "Run Analysis" or "Load Report" to see data
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SIDEBAR -->
+            <div style="display:flex;flex-direction:column;gap:20px;">
+
+                <!-- RUN ANALYSIS -->
+                <div class="card">
+                    <div class="card-label">Async Analysis Engine</div>
+                    <div class="run-section">
+                        <button class="btn-run" id="btnRun" onclick="startAnalysis()">▶ Run Analysis</button>
+                        <button class="btn-refresh" onclick="loadReport()">⟳ Load Report</button>
+                        <div class="job-status-box" id="jobStatusBox">
+                            <span style="color:var(--muted);font-size:0.75rem;">No job started yet</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CHART -->
+                <div class="card">
+                    <div class="card-label">Risk Distribution</div>
+                    <div class="chart-wrap">
+                        <canvas id="riskChart"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- JOB HISTORY -->
+        <div class="card">
+            <div class="section-title">Job History</div>
+            <div class="job-list" id="jobList">
+                <div class="empty-state">
+                    <div class="icon">🗂</div>
+                    No jobs yet
+                </div>
+            </div>
+            <div style="margin-top:12px;">
+                <button class="btn-refresh" onclick="loadJobs()" style="width:100%;">⟳ Refresh Job History</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let BASE_URL = 'http://localhost:8080';
+        let chartInstance = null;
+        let pollInterval = null;
+
+        // ── PORT ──────────────────────────────────────────────
+        function updatePort() {
+            const port = document.getElementById('portInput').value;
+            BASE_URL = `http://localhost:${port}`;
+            document.getElementById('portTag').textContent = `:${port}`;
+            checkHealth();
+        }
+
+        // ── HEALTH ────────────────────────────────────────────
+        async function checkHealth() {
+            const dot = document.getElementById('healthDot');
+            const txt = document.getElementById('healthText');
+            try {
+                const res = await fetch(`${BASE_URL}/api/analysis/health`);
+                if (res.ok) {
+                    dot.className = 'health-dot online';
+                    txt.textContent = 'Online';
+                    loadReport();
+                    loadJobs();
+                } else { throw new Error(); }
+            } catch {
+                dot.className = 'health-dot offline';
+                txt.textContent = 'Offline';
+            }
+        }
+
+        // ── LOAD REPORT ───────────────────────────────────────
+        async function loadReport() {
+            try {
+                const res = await fetch(`${BASE_URL}/api/analysis/report`);
+                if (!res.ok) throw new Error();
+                const data = await res.json();
+                renderTable(data);
+                renderStats(data);
+                renderChart(data);
+                renderOutliers(data);
+            } catch {
+                document.getElementById('reportTable').innerHTML =
+                    `<tr><td colspan="4"><div class="empty-state"><div class="icon">⚠️</div>Could not load report. Is the app running?</div></td></tr>`;
+            }
+        }
+
+        // ── RENDER TABLE ──────────────────────────────────────
+        function renderTable(data) {
+            const tbody = document.getElementById('reportTable');
+            if (!data || data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state"><div class="icon">📭</div>No data</div></td></tr>`;
+                return;
+            }
+            const sorted = [...data].sort((a, b) => {
+                const order = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+                return order[a.riskLevel] - order[b.riskLevel];
+            });
+            tbody.innerHTML = sorted.map(s => {
+                const score = s.maxSimilarityScore.toFixed(1);
+                const fillColor = s.riskLevel === 'HIGH' ? 'var(--high)' : s.riskLevel === 'MEDIUM' ? 'var(--medium)' : 'var(--low)';
+                const outlierTag = s.outlier ? `<span class="outlier-tag">OUTLIER</span>` : '';
+                const reasons = (s.reasons || []).join('<br>');
+                return `<tr>
+        <td><span class="student-id">${s.studentId}</span>${outlierTag}</td>
+        <td>
+          <div class="score-bar-wrap">
+            <span style="min-width:40px">${score}%</span>
+            <div class="score-bar"><div class="score-fill" style="width:${score}%;background:${fillColor}"></div></div>
+          </div>
+        </td>
+        <td><span class="risk-badge ${s.riskLevel}">${s.riskLevel}</span></td>
+        <td><div class="reasons-cell">${reasons}</div></td>
+      </tr>`;
+            }).join('');
+        }
+
+        // ── RENDER STATS ──────────────────────────────────────
+        function renderStats(data) {
+            const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+            data.forEach(s => counts[s.riskLevel]++);
+            document.getElementById('statHigh').textContent = counts.HIGH;
+            document.getElementById('statMedium').textContent = counts.MEDIUM;
+            document.getElementById('statLow').textContent = counts.LOW;
+        }
+
+        // ── RENDER CHART ──────────────────────────────────────
+        function renderChart(data) {
+            const counts = { HIGH: 0, MEDIUM: 0, LOW: 0 };
+            data.forEach(s => counts[s.riskLevel]++);
+            const ctx = document.getElementById('riskChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['HIGH', 'MEDIUM', 'LOW'],
+                    datasets: [{
+                        data: [counts.HIGH, counts.MEDIUM, counts.LOW],
+                        backgroundColor: ['rgba(255,68,68,0.8)', 'rgba(255,170,0,0.8)', 'rgba(0,204,136,0.8)'],
+                        borderColor: ['#ff4444', '#ffaa00', '#00cc88'],
+                        borderWidth: 2,
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#6a6a8a', font: { family: 'Space Mono', size: 11 }, padding: 16 }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1a1a24',
+                            borderColor: '#2a2a3a',
+                            borderWidth: 1,
+                            titleColor: '#e8e8f0',
+                            bodyColor: '#6a6a8a',
+                            titleFont: { family: 'Space Mono' },
+                            bodyFont: { family: 'Space Mono' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ── OUTLIER BANNER ────────────────────────────────────
+        function renderOutliers(data) {
+            const outliers = data.filter(s => s.outlier);
+            const banner = document.getElementById('outlierBanner');
+            if (outliers.length > 0) {
+                document.getElementById('outlierNames').textContent = outliers.map(s => s.studentId).join(', ');
+                banner.classList.add('show');
+            } else {
+                banner.classList.remove('show');
+            }
+        }
+
+        // ── START ASYNC JOB ───────────────────────────────────
+        async function startAnalysis() {
+            const btn = document.getElementById('btnRun');
+            const box = document.getElementById('jobStatusBox');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Starting...';
+            box.innerHTML = `<span class="status-pill pending">PENDING</span><span class="job-id">Initializing...</span>`;
+
+            try {
+                const res = await fetch(`${BASE_URL}/api/analysis/start`, { method: 'POST' });
+                const text = await res.text();
+                const jobId = text.replace('Job started. ID: ', '').trim();
+                box.innerHTML = `<span class="status-pill processing">PROCESSING</span><span class="job-id">${jobId}</span>`;
+                btn.innerHTML = '<span class="spinner"></span>Running...';
+                pollStatus(jobId);
+            } catch {
+                box.innerHTML = `<span class="status-pill failed">FAILED</span><span class="job-id">Could not reach backend</span>`;
+                btn.disabled = false;
+                btn.innerHTML = '▶ Run Analysis';
+            }
+        }
+
+        // ── POLL JOB STATUS ───────────────────────────────────
+        function pollStatus(jobId) {
+            if (pollInterval) clearInterval(pollInterval);
+            pollInterval = setInterval(async () => {
+                try {
+                    const res = await fetch(`${BASE_URL}/api/analysis/status/${jobId}`);
+                    const status = await res.text();
+                    const box = document.getElementById('jobStatusBox');
+                    const btn = document.getElementById('btnRun');
+                    box.innerHTML = `<span class="status-pill ${status.toLowerCase()}">${status}</span><span class="job-id">${jobId}</span>`;
+                    if (status === 'COMPLETED') {
+                        clearInterval(pollInterval);
+                        btn.disabled = false;
+                        btn.innerHTML = '▶ Run Analysis';
+                        loadReport();
+                        loadJobs();
+                    } else if (status === 'FAILED') {
+                        clearInterval(pollInterval);
+                        btn.disabled = false;
+                        btn.innerHTML = '▶ Run Analysis';
+                    }
+                } catch { clearInterval(pollInterval); }
+            }, 2000);
+        }
+
+        // ── LOAD JOBS ─────────────────────────────────────────
+        async function loadJobs() {
+            try {
+                const res = await fetch(`${BASE_URL}/api/analysis/jobs`);
+                if (!res.ok) throw new Error();
+                const jobs = await res.json();
+                const list = document.getElementById('jobList');
+                const entries = Object.entries(jobs);
+                if (entries.length === 0) {
+                    list.innerHTML = `<div class="empty-state"><div class="icon">🗂</div>No jobs yet</div>`;
+                    return;
+                }
+                list.innerHTML = entries.reverse().map(([id, status]) => `
+        <div class="job-item">
+          <span class="job-item-id">${id}</span>
+          <span class="status-pill ${status.toLowerCase()}">${status}</span>
+        </div>
+      `).join('');
+            } catch {
+                document.getElementById('jobList').innerHTML =
+                    `<div class="empty-state"><div class="icon">⚠️</div>Could not load jobs</div>`;
+            }
+        }
+
+        // ── INIT ──────────────────────────────────────────────
+        checkHealth();
+        setInterval(checkHealth, 30000);
+    </script>
+</body>
+
+</html>
